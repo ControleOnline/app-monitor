@@ -1,19 +1,13 @@
 {
-  "version": "1.10.254",
+  "version": "0.1.1",
   "rc": 1,
-  "branch": "rc/1.10.254-rc.1",
-  "baseMaster": "f74680cf4d3fa1d666af46b9098f4df9c1790967",
-  "baseTag": "v1.10.253",
-  "tasks": [
-    19
-  ],
-  "additionalTasks": [],
-  "taskRepository": "ControleOnline/api-whisper",
+  "branch": "rc/0.1.1-rc.1",
+  "baseMaster": "539f236eb43f34af85a131fa06d7b02ca2220a76",
+  "baseTag": "v0.1.0",
+  "tasks": [1],
+  "taskRepository": "ControleOnline/app-monitor",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "f74680cf4d3fa1d666af46b9098f4df9c1790967"
-  },
-  "validation": {
-    "rc1": "ui-common 1.2.145 + ui-manager 1.0.35: tela Voz da IA em Integrações (ControleOnline/api-whisper#19). Overlays: 1.2.145 só muda integrationsCatalog.js, AiVoiceConfigPage.js (nova) e package.json; 1.0.35 só routes.js e package.json — nenhum overlay toca esses arquivos, só versão. npm run manager:prepare passa duas vezes."
+    "ControleOnline/app-monitor": "091496758029b48b9b83702a646bb8e2632073c6"
   }
 }
