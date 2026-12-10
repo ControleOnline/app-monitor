@@ -13,6 +13,7 @@ export const app_type_options = Object.freeze([
   'SHOP',
   'SERVICE',
   'MKT',
+  'MONITOR',
 ]);
 
 const normalizeAppType = value =>
