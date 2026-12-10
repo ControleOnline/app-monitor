@@ -9,7 +9,7 @@
       "web"
     ],
     "jsEngine": "hermes",
-    "version": "1.10.254",
+    "version": "0.1.0",
     "android": {
       "jsEngine": "hermes",
       "package": "com.controleonline.app",
@@ -51,7 +51,8 @@
       }
     },
     "web": {
-      "favicon": "./src/assets/favicon.png"
+      "favicon": "./src/assets/favicon.png",
+      "name": "C3PO"
     },
     "_androidAppOptimizationNote": "R8/minify e shrinkResources foram ativados no bloco do plugin expo-build-properties abaixo.",
     "plugins": [
@@ -102,6 +103,9 @@
           "enableBackgroundPlayback": false
         }
       ]
-    ]
+    ],
+    "experiments": {
+      "baseUrl": "/admin"
+    }
   }
 }

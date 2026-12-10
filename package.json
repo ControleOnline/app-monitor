@@ -1,6 +1,6 @@
 {
   "name": "app",
-  "version": "1.10.254",
+  "version": "0.1.0",
   "private": true,
   "scripts": {
     "android": "npm run manager:prepare && node scripts/apply-native-screens-patch.cjs && expo run:android",
@@ -42,7 +42,8 @@
     "android:manager": "npm run manager:prepare && node scripts/apply-native-screens-patch.cjs && EXPO_PUBLIC_SHENLONG_EXPERIMENT=0 EXPO_PUBLIC_MANAGER_LAYOUT=modern expo run:android",
     "android:legacy": "npm run manager:prepare && node scripts/apply-native-screens-patch.cjs && EXPO_PUBLIC_SHENLONG_EXPERIMENT=0 EXPO_PUBLIC_MANAGER_LAYOUT=legacy expo run:android",
     "test:single-item:packages": "node scripts/tests/verify-single-item-packages.cjs",
-    "theme:generate": "node scripts/generate-theme-contract.cjs"
+    "theme:generate": "node scripts/generate-theme-contract.cjs",
+    "export:monitor": "EXPO_PUBLIC_SHENLONG_EXPERIMENT=0 EXPO_PUBLIC_MANAGER_LAYOUT=legacy expo export --platform web --output-dir dist"
   },
   "dependencies": {
     "@backpackapp-io/react-native-toast": "^0.15.1",

@@ -40,6 +40,8 @@ env:
 jobs:
   configure:
     name: "1 · Configure"
+    # app-monitor: these deploys publish the app-community apps; the C3PO admin is published by hand (wiki → Deploy).
+    if: github.repository == 'ControleOnline/app-community'
     runs-on: ubuntu-latest
     outputs:
       env: ${{ steps.set.outputs.env }}

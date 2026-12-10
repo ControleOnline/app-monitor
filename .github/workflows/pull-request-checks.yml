@@ -51,42 +51,18 @@ jobs:
       - name: Check diff hygiene
         run: git diff --check
 
-  browser-smoke:
-    name: browser-smoke (${{ matrix.group }})
+  # app-monitor: the web app is the C3PO admin (src/monitor); the browser smokes of the community app
+  # (manager/admin/delivery/pos) do not apply. The monitor build is checked here instead.
+  monitor-build:
+    name: monitor-build
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     needs: baseline-checks
-    strategy:
-      fail-fast: false
-      matrix:
-        group:
-          - manager
-          - admin
-          - delivery
-          - pos
-
     steps:
       - uses: actions/checkout@v5
-
-      - name: Update Submodules
-        run: |
-          git submodule sync --recursive
-          git submodule update --recursive --init --checkout
-
       - uses: actions/setup-node@v5
         with:
-          node-version: 20
-
-      - name: Install dependencies
-        env:
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
-        run: npm install --legacy-peer-deps --ignore-scripts --no-package-lock --no-audit --no-fund
-
-      - name: Validate installed module versions
-        run: node scripts/validate-module-contract.cjs --mode=production
-
-      - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
-
-      - name: Run browser smoke tests
-        run: npm run test:browser -- ${{ matrix.group }}
+          node-version: 24
+      - run: npm install --no-audit --no-fund --loglevel=error
+      - run: npm run export:monitor
+      - run: test -f dist/index.html && grep -q '/admin/_expo/' dist/index.html
