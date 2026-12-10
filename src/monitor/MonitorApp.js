@@ -15,6 +15,7 @@ function Login({onLogged}) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const submit = async () => {
+    if (!username.trim() || !password) { setError('Informe e-mail e senha.'); return; }
     setBusy(true); setError(null);
     try { await api.login(username.trim(), password); onLogged(); } catch (e) { setError(e.status === 401 ? 'E-mail ou senha inválidos.' : e); }
     setBusy(false);
@@ -28,7 +29,7 @@ function Login({onLogged}) {
           <T small muted>Senha</T>
           <TextInput style={[s.input, {marginBottom: 12}]} value={password} onChangeText={setPassword} secureTextEntry onSubmitEditing={submit} />
           <ErrorBox error={error} />
-          <Button title={busy ? 'Entrando…' : 'Entrar'} onPress={submit} disabled={busy || !username || !password} />
+          <Button title={busy ? 'Entrando…' : 'Entrar'} onPress={submit} disabled={busy} />
         </Card>
       </View>
     </Page>
