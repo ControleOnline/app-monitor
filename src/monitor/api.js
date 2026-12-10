@@ -1,10 +1,19 @@
 // C3PO admin API client (api-monitor): same origin on the web (/admin is served by the same host as the API).
-const KEY = 'c3po.apiKey';
+// The session key lives only in this tab (sessionStorage): closing the tab ends the session.
+const KEY = 'c3po.session';
+const store = () => (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
+let memory = null;
 
 const storage = {
-  get: () => (typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null),
-  set: value => typeof localStorage !== 'undefined' && localStorage.setItem(KEY, value),
-  clear: () => typeof localStorage !== 'undefined' && localStorage.removeItem(KEY),
+  get: () => memory || store()?.getItem(KEY) || null,
+  set: value => {
+    memory = value;
+    store()?.setItem(KEY, value);
+  },
+  clear: () => {
+    memory = null;
+    store()?.removeItem(KEY);
+  },
 };
 
 export const apiBase = () => {
