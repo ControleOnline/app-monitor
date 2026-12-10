@@ -1,13 +1,13 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "rc": 1,
-  "branch": "rc/0.1.0-rc.1",
-  "baseMaster": "53838e8a945cf1435d8ba4dd3988873177b0c300",
-  "baseTag": "v1.10.254",
-  "tasks": [3],
+  "branch": "rc/0.1.1-rc.1",
+  "baseMaster": "539f236eb43f34af85a131fa06d7b02ca2220a76",
+  "baseTag": "v0.1.0",
+  "tasks": [1],
   "taskRepository": "ControleOnline/app-monitor",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-monitor": "06c980322c484c2ae87d0b988cf33357e4a66871"
+    "ControleOnline/app-monitor": "091496758029b48b9b83702a646bb8e2632073c6"
   }
 }

@@ -1,50 +1,18 @@
-# App Controle Online
+[![Scrutinizer Code Quality](https://scrutinizer-ci.com/g/controleonline/app-monitor/badges/quality-score.png?b=master)](https://scrutinizer-ci.com/g/controleonline/app-monitor/?branch=master)
 
-[![Scrutinizer Code Quality](https://scrutinizer-ci.com/g/controleonline/app-community/badges/quality-score.png?b=master)](https://scrutinizer-ci.com/g/controleonline/manager-platform-community/?branch=master)
+# app-monitor
 
-<a href="https://github.com/ControleOnline/app-community" target="_blank">
-  <img src="https://www.cielo.com.br/assets_cielo/cielo_store/features/mobile/cielo-lio.png" />
-</a>
+Painel do C3PO, o monitor da Controle Online: fork do [app-community](https://github.com/ControleOnline/app-community) (React Native/Expo web) com as telas de gestão do monitor, servido em `/admin` ao lado da [api-monitor](https://github.com/ControleOnline/api-monitor).
 
+## Escopo
 
-### Install
-[Instalacao e setup](https://github.com/ControleOnline/app-community/wiki/Instalacao)
+- Empresas, usuários e configuração de cada empresa (banco do cliente, monitores, IAs, canais e política de alertas).
+- Serviços monitorados com status, histórico e os não monitorados.
+- Código do app-community acompanhado pelo remote `upstream`.
 
-### Run Android
-```bash
-npx expo run:android
-```
+## Instalacao
 
-### Build Android
-```bash
-cd android
-./gradlew bundleRelease --init-script ../signing.gradle
-```
-
-### Browser smoke tests
-```bash
-npm run test:browser:install
-npm run test:browser
-```
-
-The browser suite exports the web app per **domain / operational mode** (aligned with `people_domain.app_type`), serves each export with a tiny static server, and runs the grouped Playwright smoke tests from `src/tests/browser/<app_type>/`.
-
-To run a single group:
-```bash
-npm run test:browser:manager
-npm run test:browser:delivery
-npm run test:browser:pos
-```
-
-
-
-### Comercial Contacts
-
-<a href="https://www.controleonline.com/" target="_blank">
-  <img src="https://www.controleonline.com/wp-content/uploads/2018/09/logo_cc_sembranco.svg" />
-</a>
-
-
+[Instalacao na wiki](https://github.com/ControleOnline/app-monitor/wiki/Instalacao)
 
 ### Contact for Developers
 
@@ -54,13 +22,12 @@ npm run test:browser:pos
 
 ### Top contributors
 
-<a href="https://github.com/ControleOnline/app-community/graphs/contributors" target="_blank">
-  <img src="https://contrib.rocks/image?repo=ControleOnline/app-community" />
+<a href="https://github.com/ControleOnline/app-monitor/graphs/contributors" target="_blank">
+  <img src="https://contrib.rocks/image?repo=ControleOnline/app-monitor" />
 </a>
 
 ## Links obrigatorios
 
 - [Documentacao para clientes](http://ajuda.controleonline.com/)
 - [Site institucional](http://controleonline.com/)
-- [Wiki tecnica](https://github.com/ControleOnline/app-community/wiki)
-
+- [Wiki tecnica](https://github.com/ControleOnline/app-monitor/wiki)
