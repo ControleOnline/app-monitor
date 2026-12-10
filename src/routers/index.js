@@ -43,11 +43,14 @@ import logisticRoutes from '@controleonline/ui-logistic/src/react/router/routes'
 import productsRoutes from '@controleonline/ui-products/src/react/router/routes'
 import shopRoutes from '@controleonline/ui-shop/src/react/router/routes'
 import testsRoutes from '@controleonline/ui-tests/src/react/router/routes'
+import monitorRoutes, {MonitorCompaniesPage} from '../monitor/routes'
 import {app_type} from '@appType'
 import {
   normalizeInitialBrowserPath,
   publicNavigationPath,
   normalizeProductDetailsTabPath,
+  stripBasePath,
+  withBasePath,
 } from './browserPath'
 import {createStableRouteComponents} from './stableRouteComponents'
 
@@ -152,6 +155,7 @@ export const allRoutes = [
   ...productsRoutes,
   ...shopRoutes,
   ...testsRoutes,
+  ...monitorRoutes,
 ]
 
 const homeByType = {
@@ -165,6 +169,7 @@ const homeByType = {
   SHOP: ShopHomePage,
   POS: POSHomePage,
   PPC: PPCHomePage,
+  MONITOR: MonitorCompaniesPage,
 }
 
 const normalizedAppType = app_type
@@ -176,7 +181,7 @@ if (homeByType[normalizedAppType]) {
     options: {
       headerShown: false,
       headerBackVisible: normalizedAppType !== 'PPC',
-      title: 'Menu',
+      title: normalizedAppType === 'MONITOR' ? 'C3PO' : 'Menu',
       showBottomToolBar: normalizedAppType !== 'PPC',
       showBottomCart: false,
       showCompanyFilter: normalizedAppType !== 'DELIVERY',
@@ -230,10 +235,10 @@ export const linking = (() => {
     prefixes: ['/', 'http://localhost:19006'],
     config: { screens },
     getPathFromState(state, options) {
-      return publicNavigationPath(defaultGetPathFromState(state, options))
+      return withBasePath(publicNavigationPath(defaultGetPathFromState(state, options)))
     },
     getStateFromPath(path, options) {
-      let normalizedPath = String(path || '').replace(/^\/?shop\/q=/, 'shop/search/')
+      let normalizedPath = stripBasePath(String(path || '')).replace(/^\/?shop\/q=/, 'shop/search/')
       normalizedPath = normalizeProductDetailsTabPath(normalizedPath)
 
       const legacyMatch =
