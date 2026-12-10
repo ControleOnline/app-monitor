@@ -10,6 +10,8 @@ concurrency:
 jobs:
   web:
     name: "Web ${{ matrix.ftp_product }}"
+    # app-monitor: publishes the app-community apps only.
+    if: github.repository == 'ControleOnline/app-community'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:

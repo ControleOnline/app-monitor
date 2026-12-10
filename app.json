@@ -51,7 +51,8 @@
       }
     },
     "web": {
-      "favicon": "./src/assets/favicon.png"
+      "favicon": "./src/assets/favicon.png",
+      "name": "C3PO"
     },
     "_androidAppOptimizationNote": "R8/minify e shrinkResources foram ativados no bloco do plugin expo-build-properties abaixo.",
     "plugins": [
@@ -102,6 +103,9 @@
           "enableBackgroundPlayback": false
         }
       ]
-    ]
+    ],
+    "experiments": {
+      "baseUrl": "/admin"
+    }
   }
 }
