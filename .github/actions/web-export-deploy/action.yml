@@ -104,7 +104,7 @@ runs:
       shell: bash
       env:
         APP_ENV: production
-      run: npm run manager:prepare && npx expo export --platform web
+      run: npm run patches:apply && npx expo export --platform web
 
     - name: Guard remote_dir (no tilde)
       if: ${{ inputs.skip_ftp != 'true' }}

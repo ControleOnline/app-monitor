@@ -9,7 +9,7 @@
       "web"
     ],
     "jsEngine": "hermes",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "android": {
       "jsEngine": "hermes",
       "package": "com.controleonline.app",
@@ -71,21 +71,7 @@
           }
         }
       ],
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "Necessário para ler códigos de barras e QR Codes no PDV.",
-          "microphonePermission": "Necessário para processamento de áudio.",
-          "recordAudioAndroid": false
-        }
-      ],
       "@react-native-community/datetimepicker",
-      [
-        "react-native-nfc-manager",
-        {
-          "nfcPermission": "Necessário para ler tags NFC e RFID no PDV."
-        }
-      ],
       "expo-asset",
       "expo-font",
       [
@@ -96,7 +82,6 @@
           ]
         }
       ],
-      "react-native-iap",
       [
         "expo-audio",
         {

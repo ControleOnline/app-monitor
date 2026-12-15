@@ -135,11 +135,7 @@ module.exports = () => {
   const getPluginName = plugin => Array.isArray(plugin) ? plugin[0] : plugin;
 
   const nativeOnlyPlugins = [
-    'react-native-maps',
-    'react-native-nfc-manager',
-    'react-native-iap',
     'expo-notifications',
-    'expo-camera',
     'expo-audio',
     'expo-build-properties',
     './withAndroidTV',
@@ -154,11 +150,7 @@ module.exports = () => {
   expo.plugins = plugins.filter(plugin => {
     const pluginName = getPluginName(plugin);
 
-    if (isWeb) {
-      return !nativeOnlyPlugins.includes(pluginName);
-    }
-
-    return pluginName !== 'react-native-maps';
+    return !isWeb || !nativeOnlyPlugins.includes(pluginName);
   });
 
   // ===== FIM DA MODIFICAÇÃO =====

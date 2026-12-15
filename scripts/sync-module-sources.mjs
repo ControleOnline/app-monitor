@@ -8,33 +8,15 @@ const execFileAsync = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'));
 const sourceRoot = path.resolve(root, manifest.moduleResolution.source);
+// C3PO monitor: only the community packages the monitor keeps (ControleOnline/app-monitor#11).
 const sourceRepositories = new Set([
-  'ui-accounting',
-  'ui-carrier',
   'ui-common',
   'ui-config',
-  'ui-contracts',
-  'ui-crm',
-  'ui-customers',
   'ui-default',
-  'ui-employee',
-  'ui-financial',
   'ui-layout',
   'ui-login',
-  'ui-logistic',
-  'ui-manager',
-  'ui-orders',
   'ui-people',
-  'ui-ppc',
-  'ui-products',
-  'ui-professionals',
-  'ui-providers',
-  'ui-report',
-  'ui-shop',
-  'ui-support',
-  'ui-tasks',
-  'ui-tests',
-  'ui-translate',
+  'ui-translate', // required at runtime by ui-common's DefaultProvider (translate store)
   'ui-users',
 ]);
 const packageNames = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies })
