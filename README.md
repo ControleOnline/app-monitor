@@ -10,6 +10,10 @@ Painel do C3PO, o monitor da Controle Online: fork do [app-community](https://gi
 - Serviços monitorados com status, histórico e os não monitorados.
 - Código do app-community acompanhado pelo remote `upstream`.
 
+## Pacotes da comunidade
+
+O monitor instala só `ui-common`, `ui-default`, `ui-layout`, `ui-login`, `ui-users`, `ui-people`, `ui-config` e `ui-translate` (o `DefaultProvider` do `ui-common` exige o store `translate`). Sem módulos de negócio (pedidos, produtos, loja, logística, financeiro) e sem SDKs de pagamento: os imports de Cielo/Getnet/InfinitePay do `ui-common` caem em `src/stubs/nativePayment.js`, e os stores que os serviços globais do `ui-common`/`ui-layout` exigem ficam vazios em `src/store/hostServiceStores.js`.
+
 ## Instalacao
 
 [Instalacao na wiki](https://github.com/ControleOnline/app-monitor/wiki/Instalacao)

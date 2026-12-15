@@ -1,65 +1,31 @@
-const {jest} = require('@jest/globals')
+describe('monitor browser paths', () => {
+  const load = baseUrl => {
+    jest.resetModules()
+    process.env.EXPO_BASE_URL = baseUrl
+    return require('../../routers/browserPath')
+  }
 
-const {describe, expect, it} = global
-
-const {
-  getCurrentBrowserPath,
-  normalizeInitialBrowserPath,
-  normalizeProductDetailsTabPath,
-} = require('../../routers/browserPath')
-
-describe('browserPath', () => {
-  it('normalizes product detail tab paths to the canonical product route', () => {
-    expect(
-      normalizeProductDetailsTabPath('/product-details/123/Dados?foo=1#bar'),
-    ).toBe('product-details/123?foo=1#bar')
-
-    expect(
-      normalizeProductDetailsTabPath('/product-details/123/Vendas?foo=1#bar'),
-    ).toBe('product-details/123?foo=1#bar')
+  afterEach(() => {
+    delete process.env.EXPO_BASE_URL
   })
 
-  it('normalizes legacy shop product paths to the shop route', () => {
-    expect(
-      normalizeProductDetailsTabPath('/product/381/details?companyId=1#info'),
-    ).toBe('shop/product/381?companyId=1#info')
+  it('keeps internal catalog refresh keys out of shareable URLs', () => {
+    const {publicNavigationPath} = load('')
+    expect(publicNavigationPath('monitor/company?id=1&catalogResetKey=9#top')).toBe('monitor/company?id=1#top')
+    expect(publicNavigationPath('monitor/company?catalogResetKey=9')).toBe('monitor/company')
   })
 
-  it('does not touch history when browser location is unavailable', () => {
-    const replaceState = jest.fn()
-
-    expect(getCurrentBrowserPath({})).toBeNull()
-    expect(
-      normalizeInitialBrowserPath({
-        history: {
-          replaceState,
-          state: {key: 'state'},
-        },
-      }),
-    ).toBe(false)
-    expect(replaceState).not.toHaveBeenCalled()
+  it('adds and removes the /admin base path of the C3PO web build', () => {
+    const {stripBasePath, withBasePath} = load('/admin/')
+    expect(withBasePath('/monitor/service')).toBe('/admin/monitor/service')
+    expect(stripBasePath('/admin/monitor/service')).toBe('/monitor/service')
+    expect(stripBasePath('/admin')).toBe('/')
+    expect(stripBasePath('/other')).toBe('/other')
   })
 
-  it('replaces browser history with the normalized path when location exists', () => {
-    const replaceState = jest.fn()
-
-    expect(
-      normalizeInitialBrowserPath({
-        location: {
-          pathname: '/product-details/123/Dados',
-          search: '?foo=1',
-          hash: '#bar',
-        },
-        history: {
-          replaceState,
-          state: {key: 'state'},
-        },
-      }),
-    ).toBe(true)
-    expect(replaceState).toHaveBeenCalledWith(
-      {key: 'state'},
-      '',
-      '/product-details/123?foo=1#bar',
-    )
+  it('leaves paths untouched without a base path', () => {
+    const {stripBasePath, withBasePath} = load('')
+    expect(withBasePath('/monitor')).toBe('/monitor')
+    expect(stripBasePath('/monitor')).toBe('/monitor')
   })
 })

@@ -7,7 +7,17 @@ test('package.json is the single source of exact UI module versions', () => {
   const packageManifest = readPackageManifest();
   const packages = requiredPackages(packageManifest);
   assert.deepEqual(validatePackageManifest(packageManifest), []);
-  assert.equal(packages.length, 27);
+  // The C3PO monitor keeps only these community packages (ControleOnline/app-monitor#11).
+  assert.deepEqual([...packages].sort(), [
+    '@controleonline/ui-common',
+    '@controleonline/ui-config',
+    '@controleonline/ui-default',
+    '@controleonline/ui-layout',
+    '@controleonline/ui-login',
+    '@controleonline/ui-people',
+    '@controleonline/ui-translate',
+    '@controleonline/ui-users',
+  ]);
   for (const packageName of packages) assert.match(packageManifest.dependencies[packageName], /^\d+\.\d+\.\d+$/);
 });
 
