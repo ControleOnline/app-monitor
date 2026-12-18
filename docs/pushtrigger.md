@@ -69,4 +69,4 @@ Observacoes:
 
 - No `master`, os workflows web de `manager` e `shop` continuam dependendo de uma execucao anterior bem-sucedida em `staging` para o mesmo commit ou um de seus parents.
 - Os workflows Android de `master` podem acionar os workflows da Cielo via `workflow_run`.
-- `technical-documenter.yml` roda em `push` para `master` e `staging`: detecta issue fonte nas mensagens de commit (ou cria issue documental), atribui o Copilot como `technical-documenter` e aplica labels de conclusão. Contrato versionado: `docs/technical/github-actions/technical-documenter-workflow.md`. Fonte do papel: `agents-mcp` (`agents/roles/technical-documenter/agent.md`).
+- `technical-documenter.yml` roda em `push` para `master` e `staging`: detecta issue fonte nas mensagens de commit (ou cria issue documental), atribui o Copilot como `technical-documenter` e aplica labels de conclusão. Contrato versionado: `docs/technical/github-actions/technical-documenter-workflow.md`. Fonte do papel: `agents-brain-community` (`agents/roles/technical-documenter/agent.md`).

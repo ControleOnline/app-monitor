@@ -267,7 +267,7 @@ os tarballs novos. Developer: executar build npm e jornada POS/PPC com regressã
 de outros modos. Security: revalidar os novos SHAs, artefatos e evidências.
 
 Fonte: Developer e referências atuais em
-`ControleOnline/agents-mcp/agents/skills/controleonline/*/SKILL.md`; links
+`ControleOnline/agents-brain-community/agents/skills/controleonline/*/SKILL.md`; links
 históricos de shared/by-role foram resolvidos no índice atual do repositório.
 QA/Design/UX estão suspensos no fluxo atual; não solicitar aceites desses papéis.
 
