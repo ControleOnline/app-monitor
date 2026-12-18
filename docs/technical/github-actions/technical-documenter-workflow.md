@@ -2,7 +2,7 @@
 
 Documentação técnica da automação de pós-push para documentação técnica no `app-community`.
 
-> Cópia operacional no repositório (`docs/technical/github-actions/`). A [wiki do app-community](https://github.com/ControleOnline/app-community/wiki) é a fonte primária de leitura humana. A fonte canônica do **papel** vive em `agents-mcp`.
+> Cópia operacional no repositório (`docs/technical/github-actions/`). A [wiki do app-community](https://github.com/ControleOnline/app-community/wiki) é a fonte primária de leitura humana. A fonte canônica do **papel** vive em `agents-brain-community`.
 
 ## Objetivo
 
@@ -19,7 +19,7 @@ O fluxo existe para evitar publicação sem rastreabilidade documental:
 | Módulo / superfície | Papel no fluxo |
 | --- | --- |
 | `ControleOnline/app-community` | Repositório dono do workflow `.github/workflows/technical-documenter.yml` |
-| `ControleOnline/agents-mcp` | Fonte canônica do papel `technical-documenter` e das skills obrigatórias |
+| `ControleOnline/agents-brain-community` | Fonte canônica do papel `technical-documenter` e das skills obrigatórias |
 | `ControleOnline/app-community/wiki` | Destino primário da documentação técnica publicada para humanos |
 | GitHub Issues do próprio repositório | Fila operacional do fluxo documental |
 
@@ -87,7 +87,7 @@ Em ambos os caminhos (issue existente ou criada), o workflow:
 
 1. aplica `agent:technical-documenter` (quando aplicável);
 2. chama a API de assignees com `copilot-swe-agent[bot]` e `agent_assignment` contendo `custom_instructions` que **obrigam** a leitura de:
-   - `https://raw.githubusercontent.com/ControleOnline/agents-mcp/master/agents/roles/technical-documenter/agent.md`
+   - `https://raw.githubusercontent.com/ControleOnline/agents-brain-community/master/agents/roles/technical-documenter/agent.md`
    - skills referenciadas (wiki técnica como fonte primária);
 3. proíbe implementação de código de produto na passagem documental.
 
@@ -100,7 +100,7 @@ Worker composite relacionado (usado também pelo manager-worker): `.github/actio
 | Issue **criada** pelo workflow | `agent:technical-documenter:done`, `qa:accepted`, `security:accepted` |
 | Issue **pré-existente** referenciada no commit | `agent:technical-documenter:done` (remove `agent:technical-documenter`) |
 
-Regras de papel e fila documental: `agents-mcp` → `agents/roles/technical-documenter/agent.md` e `agents/skills/shared/operations/issue-queue-discovery.md`.
+Regras de papel e fila documental: `agents-brain-community` → `agents/roles/technical-documenter/agent.md` e `agents/skills/shared/operations/issue-queue-discovery.md`.
 
 O Manager **não** deve reprocessar issues já marcadas com `agent:technical-documenter:done` (comentário de evidência deixa isso explícito nas issues criadas pelo workflow).
 
@@ -116,14 +116,14 @@ Checklist mínimo quando esse workflow mudar:
 2. conferir se commits com `#issue` reaproveitam a issue correta;
 3. conferir se commits sem referência criam a issue `docs: documentação técnica automática...`;
 4. revisar se as labels finais e o comentário esperado continuam sendo aplicados;
-5. confirmar se o texto de `custom_instructions` ainda aponta para a fonte canônica em `agents-mcp`.
+5. confirmar se o texto de `custom_instructions` ainda aponta para a fonte canônica em `agents-brain-community`.
 
 ## Links cruzados
 
 | Destino | URL |
 | --- | --- |
 | Wiki do app | https://github.com/ControleOnline/app-community/wiki |
-| Fonte canônica do papel | https://github.com/ControleOnline/agents-mcp/blob/master/agents/roles/technical-documenter/agent.md |
+| Fonte canônica do papel | https://github.com/ControleOnline/agents-brain-community/blob/master/agents/roles/technical-documenter/agent.md |
 | Workflow | `.github/workflows/technical-documenter.yml` |
 | Worker composite | `.github/actions/workers/technical-documenter/action.yml` |
 | PushTrigger (diagrama de deploys) | `docs/pushtrigger.md` |

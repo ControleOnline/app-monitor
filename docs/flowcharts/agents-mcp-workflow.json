@@ -1,8 +1,8 @@
 {
-  "flowKey": "agents-mcp-workflow",
+  "flowKey": "agents-brain-community-workflow",
   "appType": "ADMIN",
-  "title": "Agents-MCP — workflow completo",
-  "summary": "Fluxo ponta a ponta agents-mcp: captura, Developer task-id, dual-gate QA/Security, DevOps RC, hotfix.",
+  "title": "Agents-Brain-Community — workflow completo",
+  "summary": "Fluxo ponta a ponta agents-brain-community: captura, Developer task-id, dual-gate QA/Security, DevOps RC, hotfix.",
   "sortOrder": 10,
   "enabled": true,
   "checkpoints": [
