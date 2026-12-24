@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {Pressable, View} from 'react-native';
 import {api} from './api';
+import {alertEvent, alertResult, alertTarget} from './alerts';
 import {Badge, bytes, Button, Card, colors, dateTime, ErrorBox, Loading, num, Row, s, StatusBadge, T} from './ui';
 
 const useLoad = (path, deps = []) => {
@@ -120,6 +121,41 @@ function ServerDetails({service}) {
   );
 }
 
+// Channel/AI names live in the company settings; that endpoint requires admin access, so a
+// failure only degrades the destination label to the channel code.
+const useAlertTargets = (company, enabled) => {
+  const [settings, setSettings] = useState(null);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let alive = true;
+    api.get(`/monitor/companies/${company.id}/settings`).then(r => alive && setSettings(r), () => {});
+    return () => { alive = false; };
+  }, [company.id, enabled]);
+  return settings;
+};
+
+function AlertList({company, alerts}) {
+  const settings = useAlertTargets(company, alerts.length > 0);
+  return (
+    <Card title="Alertas">
+      {alerts.map((a, i) => {
+        const [label, color] = alertResult(a.result);
+        return (
+          <View key={i} style={[s.tr, {flexWrap: 'wrap', gap: 6}]}>
+            <Badge label={label} color={colors[color]} />
+            <T small>{dateTime(a.at)}</T>
+            <T small bold>{alertEvent(a.event)}</T>
+            <T small>→ {alertTarget(a.to, settings)}</T>
+            {a.monitor ? <T small muted>· via {a.monitor}</T> : null}
+            {a.error ? <T small color={colors.down} style={{width: '100%'}}>{a.error}</T> : null}
+          </View>
+        );
+      })}
+      {!alerts.length ? <T muted>Nenhum alerta enviado.</T> : null}
+    </Card>
+  );
+}
+
 export function ServiceDetail({company, id, onBack}) {
   const {data, error, reload} = useLoad(`/monitor/companies/${company.id}/services/${encodeURIComponent(id)}`);
   const [check, setCheck] = useState(null);
@@ -153,12 +189,7 @@ export function ServiceDetail({company, id, onBack}) {
         ))}
         {!(data.history || []).length ? <T muted>Sem histórico.</T> : null}
       </Card>
-      <Card title="Alertas">
-        {(data.alerts || []).map((a, i) => (
-          <T key={i} small>{dateTime(a.at)} · {a.event} → {a.to} · {a.result}{a.error ? ` (${a.error})` : ''}</T>
-        ))}
-        {!(data.alerts || []).length ? <T muted>Nenhum alerta enviado.</T> : null}
-      </Card>
+      <AlertList company={company} alerts={data.alerts || []} />
     </View>
   );
 }
