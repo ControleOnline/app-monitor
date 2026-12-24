@@ -42,6 +42,11 @@ jobs:
       - name: Verify deployment domain and API endpoints
         run: node node_modules/jest/bin/jest.js --config='{"testEnvironment":"node","transform":{},"testPathIgnorePatterns":["/node_modules/"]}' src/tests/scripts/resolveAppDomain.test.js src/tests/workflows/webDeployDomains.test.js src/tests/workflows/webExportDeployConfig.test.js --runInBand
 
+      # Monitor screen helpers are ESM; babel-jest with an inline preset-env config (configFile:false)
+      # avoids loading babel-preset-expo from babel.config.js, which these pure modules do not need.
+      - name: Test monitor screen helpers
+        run: node node_modules/jest/bin/jest.js --config='{"testEnvironment":"node","transform":{"\\.js$":["babel-jest",{"configFile":false,"babelrc":false,"presets":[["@babel/preset-env",{"targets":{"node":"current"}}]]}]},"testPathIgnorePatterns":["/node_modules/"]}' src/tests/monitor --runInBand
+
       - name: Check diff hygiene
         run: git diff --check
 
