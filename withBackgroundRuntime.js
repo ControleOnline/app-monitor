@@ -1,4 +1,8 @@
-const {withAndroidManifest, withDangerousMod} = require('@expo/config-plugins');
+const {
+  withAndroidManifest,
+  withAppBuildGradle,
+  withDangerousMod,
+} = require('@expo/config-plugins');
 const fs = require('fs');
 const path = require('path');
 
@@ -16,6 +20,32 @@ const RECEIVE_BOOT_COMPLETED_PERMISSION =
 const BACKGROUND_SERVICE_NAME = '.background.BackgroundRuntimeService';
 const BACKGROUND_BOOT_RECEIVER_NAME =
   '.background.BackgroundRuntimeBootReceiver';
+const PRINT_WAKE_SERVICE_NAME = '.background.BackgroundRuntimePrintWakeService';
+const FIREBASE_MESSAGING_EVENT = 'com.google.firebase.MESSAGING_EVENT';
+// expo-notifications keeps firebase-messaging as `implementation`; the wake-up service needs it too.
+const FIREBASE_MESSAGING_DEPENDENCY =
+  'implementation("com.google.firebase:firebase-messaging:24.0.1")';
+
+// Realtime Database inbox (app-community#2393); versions of the same BoM (33.2.0) as messaging 24.0.1.
+const FIREBASE_REALTIME_DEPENDENCIES = [
+  'implementation("com.google.firebase:firebase-auth:23.0.0")',
+  'implementation("com.google.firebase:firebase-database:21.0.0")',
+];
+
+const ensureFirebaseMessagingDependency = contents =>
+  [FIREBASE_MESSAGING_DEPENDENCY, ...FIREBASE_REALTIME_DEPENDENCIES].reduce(
+    (result, dependency) => {
+      const artifact = dependency.match(/com\.google\.firebase:[a-z-]+/)[0];
+      if (result.includes(artifact)) {
+        return result;
+      }
+      return result.replace(
+        /^dependencies\s*\{\s*\n/m,
+        match => `${match}    ${dependency}\n`,
+      );
+    },
+    contents,
+  );
 
 const ensureFileContents = (filePath, contents) => {
   fs.mkdirSync(path.dirname(filePath), {recursive: true});
@@ -29,10 +59,24 @@ const ensureFileContents = (filePath, contents) => {
   }
 };
 
+// Public Firebase identifiers of the messaging project; anything that could leave a Kotlin string is dropped.
+const firebaseMessagingValues = (env = process.env) => {
+  const clean = value => String(value || '').replace(/[^A-Za-z0-9_:.-]/g, '');
+  return {
+    __FIREBASE_MESSAGING_API_KEY__: clean(env.EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY),
+    __FIREBASE_MESSAGING_APP_ID__: clean(env.EXPO_PUBLIC_FIREBASE_MESSAGING_APP_ID),
+    __FIREBASE_MESSAGING_PROJECT_ID__:
+      clean(env.EXPO_PUBLIC_FIREBASE_MESSAGING_PROJECT_ID) || 'controleonline-messaging',
+  };
+};
+
 const readTemplate = (templateName, packageName) =>
-  fs
-    .readFileSync(path.join(TEMPLATE_DIR, templateName), 'utf8')
-    .replace(/__PACKAGE__/g, packageName);
+  Object.entries(firebaseMessagingValues()).reduce(
+    (contents, [placeholder, value]) => contents.split(placeholder).join(value),
+    fs
+      .readFileSync(path.join(TEMPLATE_DIR, templateName), 'utf8')
+      .replace(/__PACKAGE__/g, packageName),
+  );
 
 const ensurePermission = (manifest, permissionName) => {
   manifest.manifest['uses-permission'] = manifest.manifest['uses-permission'] || [];
@@ -118,6 +162,29 @@ const ensureBootReceiver = application => {
   ];
 };
 
+// Firebase wake-up for printing (app-community#2339). Priority 0 beats expo-notifications (-1),
+// and the service hands every other message back to expo-notifications.
+const ensurePrintWakeService = application => {
+  application.service = application.service || [];
+  const existing = application.service.find(
+    item => item?.$?.['android:name'] === PRINT_WAKE_SERVICE_NAME,
+  );
+  const service = existing || {};
+  service.$ = {
+    'android:name': PRINT_WAKE_SERVICE_NAME,
+    'android:exported': 'false',
+  };
+  service['intent-filter'] = [
+    {
+      $: {'android:priority': '0'},
+      action: [{$: {'android:name': FIREBASE_MESSAGING_EVENT}}],
+    },
+  ];
+  if (!existing) {
+    application.service.push(service);
+  }
+};
+
 const patchMainApplication = (filePath, packageName) => {
   if (!fs.existsSync(filePath)) {
     return;
@@ -162,7 +229,15 @@ module.exports = function withBackgroundRuntime(config) {
     ensurePermission(manifest, RECEIVE_BOOT_COMPLETED_PERMISSION);
     ensureService(application);
     ensureBootReceiver(application);
+    ensurePrintWakeService(application);
 
+    return currentConfig;
+  });
+
+  config = withAppBuildGradle(config, currentConfig => {
+    currentConfig.modResults.contents = ensureFirebaseMessagingDependency(
+      currentConfig.modResults.contents,
+    );
     return currentConfig;
   });
 
@@ -187,8 +262,16 @@ module.exports = function withBackgroundRuntime(config) {
         readTemplate('BackgroundRuntimeService.kt.template', packageName),
       );
       ensureFileContents(
+        path.join(backgroundRoot, 'BackgroundRuntimeFirebaseRealtime.kt'),
+        readTemplate('BackgroundRuntimeFirebaseRealtime.kt.template', packageName),
+      );
+      ensureFileContents(
         path.join(backgroundRoot, 'BackgroundRuntimeBootReceiver.kt'),
         readTemplate('BackgroundRuntimeBootReceiver.kt.template', packageName),
+      );
+      ensureFileContents(
+        path.join(backgroundRoot, 'BackgroundRuntimePrintWakeService.kt'),
+        readTemplate('BackgroundRuntimePrintWakeService.kt.template', packageName),
       );
 
       patchMainApplication(
@@ -205,6 +288,9 @@ module.exports = function withBackgroundRuntime(config) {
 
 module.exports.__private__ = {
   ensureBootReceiver,
+  ensureFirebaseMessagingDependency,
   ensurePermission,
+  ensurePrintWakeService,
   ensureService,
+  firebaseMessagingValues,
 };
