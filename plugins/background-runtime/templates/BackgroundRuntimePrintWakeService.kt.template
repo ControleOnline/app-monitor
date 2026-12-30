@@ -1,0 +1,24 @@
+package __PACKAGE__.background
+
+import com.google.firebase.messaging.RemoteMessage
+import expo.modules.notifications.service.ExpoFirebaseMessagingService
+
+/**
+ * Firebase wake-up for printing (app-community#2339): the API sends a data-only message
+ * {type: print-spool} when a job enters the print queue of this device. It starts the background
+ * runtime, which fetches /spools and prints, even with the app closed. Every other message goes to
+ * expo-notifications as before (its service has priority -1; this one has 0, so Firebase picks this).
+ */
+class BackgroundRuntimePrintWakeService : ExpoFirebaseMessagingService() {
+  override fun onMessageReceived(remoteMessage: RemoteMessage) {
+    if (remoteMessage.data["type"] == PRINT_SPOOL_TYPE) {
+      BackgroundRuntimeService.start(applicationContext, pollSpoolsNow = true)
+      return
+    }
+    super.onMessageReceived(remoteMessage)
+  }
+
+  companion object {
+    const val PRINT_SPOOL_TYPE = "print-spool"
+  }
+}

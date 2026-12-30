@@ -36,6 +36,11 @@ permissions:
 # Explicit rollout switch. Keep legacy until the team approves activation.
 env:
   EXPO_PUBLIC_MANAGER_LAYOUT: ${{ vars.MANAGER_LAYOUT || 'legacy' }}
+  # Public identifiers of the Firebase project controleonline-messaging (realtime inbox, as in app-community#2393); empty: no Firebase realtime.
+  EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY }}
+  EXPO_PUBLIC_FIREBASE_MESSAGING_APP_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_APP_ID }}
+  EXPO_PUBLIC_FIREBASE_MESSAGING_PROJECT_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_PROJECT_ID }}
+  EXPO_PUBLIC_FIREBASE_MESSAGING_AUTH_DOMAIN: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_AUTH_DOMAIN }}
 
 jobs:
   configure:
@@ -318,6 +323,7 @@ jobs:
           CERT: ${{ secrets.CERT }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_SERVICE_ACCOUNT_JSON: ${{ secrets.ANDROID_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
           GMAPS_GOOGLE_CLIENT_ID: ${{ secrets.GMAPS_GOOGLE_CLIENT_ID }}
           NEW_RELIC_LICENSE_KEY: ${{ secrets.NEW_RELIC_LICENSE_KEY }}
           NEW_RELIC_APPLICATION_ID: ${{ secrets.NEW_RELIC_APPLICATION_ID }}

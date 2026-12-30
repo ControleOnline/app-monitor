@@ -305,6 +305,22 @@ internal fun selectSocketOwnerRegistrationCandidate(
     .firstOrNull()
 }
 
+internal fun selectRealtimeOwnerRegistrationCandidate(
+  registrations: Collection<RuntimeRegistration>,
+): RuntimeRegistration? {
+  return registrations
+    .filter { it.isRealtimeCapable() }
+    .sortedWith(
+      compareByDescending<RuntimeRegistration> {
+        it.appType.equals("MANAGER", ignoreCase = true)
+      }
+        .thenByDescending { it.updatedAt }
+        .thenBy { it.packageName }
+        .thenBy { it.registrationId },
+    )
+    .firstOrNull()
+}
+
 internal data class RuntimeManagedPrinter(
   val deviceId: String,
   val host: String,
@@ -407,6 +423,15 @@ internal data class RuntimeRegistration(
   fun isSocketCapable(): Boolean {
     return backgroundEnabled &&
       socketUrl.isNotEmpty() &&
+      token.isNotEmpty() &&
+      deviceId.isNotEmpty() &&
+      !isExpired()
+  }
+
+  // Firebase inbox needs the API, not the socket: socketUrl may be empty (Firebase-only mode).
+  fun isRealtimeCapable(): Boolean {
+    return backgroundEnabled &&
+      apiBaseUrl.isNotEmpty() &&
       token.isNotEmpty() &&
       deviceId.isNotEmpty() &&
       !isExpired()
@@ -771,9 +796,12 @@ class BackgroundRuntimeService : Service() {
      * Android 15+, exhausted dataSync time quota). Those refusals must never
      * crash the app, so they are swallowed and reported through the result.
      */
-    fun start(context: Context): Boolean {
+    const val EXTRA_POLL_SPOOLS_NOW = "pollSpoolsNow"
+
+    fun start(context: Context, pollSpoolsNow: Boolean = false): Boolean {
       return try {
         val intent = Intent(context, BackgroundRuntimeService::class.java)
+        if (pollSpoolsNow) intent.putExtra(EXTRA_POLL_SPOOLS_NOW, true)
         ContextCompat.startForegroundService(context, intent)
         true
       } catch (_: Exception) {
@@ -788,6 +816,15 @@ class BackgroundRuntimeService : Service() {
     .pingInterval(30L, TimeUnit.SECONDS)
     .readTimeout(0L, TimeUnit.MILLISECONDS)
     .build()
+  private val messageDeduper = RuntimeMessageDeduper()
+  private val firebaseRealtime by lazy {
+    BackgroundRuntimeFirebaseRealtime(
+      applicationContext,
+      serviceScope,
+      okHttpClient,
+      ::handleRealtimeInboxPayload,
+    )
+  }
   private val refreshMutex = Mutex()
   private val activeRegistrations =
     ConcurrentHashMap<String, RuntimeRegistration>()
@@ -865,8 +902,15 @@ class BackgroundRuntimeService : Service() {
       return START_NOT_STICKY
     }
 
+    val pollSpoolsNow = intent?.getBooleanExtra(EXTRA_POLL_SPOOLS_NOW, false) == true
     serviceScope.launch {
       refreshRuntime()
+      // Firebase wake-up (print-spool): fetch the print queue now, not at the next poll.
+      if (pollSpoolsNow) {
+        activeRegistrations.values.forEach { registration ->
+          runCatching { pollRegistrationSpools(registration) }
+        }
+      }
     }
 
     return START_STICKY
@@ -875,6 +919,7 @@ class BackgroundRuntimeService : Service() {
   override fun onDestroy() {
     super.onDestroy()
     shutdownRuntime()
+    firebaseRealtime.release()
     serviceScope.cancel()
   }
 
@@ -984,6 +1029,7 @@ class BackgroundRuntimeService : Service() {
 
       ensureLocalEventServer()
       syncSocketConnection()
+      syncFirebaseRealtime()
       syncSpoolPolling()
       updateServiceNotification(nextActiveRegistrations.size)
 
@@ -1363,6 +1409,24 @@ class BackgroundRuntimeService : Service() {
     return selectSocketOwnerRegistrationCandidate(activeRegistrations.values)
   }
 
+  /**
+   * Second source of the same messages, for the same device as the socket. It does not depend on
+   * the socket: a registration without socketUrl (Firebase-only mode) still gets its inbox, and no
+   * websocket connect/reconnect loop runs for it (isSocketCapable needs a socketUrl).
+   */
+  private fun syncFirebaseRealtime() {
+    val owner = activeSocketOwnerRegistrationId
+      ?.let { activeRegistrations[it] }
+      ?.takeIf { it.isRealtimeCapable() }
+      ?: selectRealtimeOwnerRegistrationCandidate(activeRegistrations.values)
+
+    if (owner == null) {
+      firebaseRealtime.stop()
+    } else {
+      runCatching { firebaseRealtime.sync(owner) }
+    }
+  }
+
   private fun syncSocketConnection() {
     val currentOwner = activeSocketOwnerRegistrationId
       ?.let { activeRegistrations[it] }
@@ -1645,6 +1709,11 @@ class BackgroundRuntimeService : Service() {
       return
     }
 
+    // Repeats are dropped only while Firebase is listening: websocket only behaves as before.
+    if (messageDeduper.seen(normalizedPayload) && firebaseRealtime.isListening) {
+      return
+    }
+
     runCatching {
       if (normalizedPayload.startsWith("[")) {
         val events = JSONArray(normalizedPayload)
@@ -1759,6 +1828,28 @@ class BackgroundRuntimeService : Service() {
         )
       }
 
+      broadcastLocalPayload(normalizedPayload)
+    }
+  }
+
+  /** A message from the Firebase inbox: same events as the websocket, without touching its state. */
+  private fun handleRealtimeInboxPayload(registration: RuntimeRegistration, payload: String) {
+    val normalizedPayload = payload.trim()
+    if (normalizedPayload.isEmpty() || messageDeduper.seen(normalizedPayload)) {
+      return
+    }
+
+    // The owner may have new notification or printer settings since the listener started.
+    val current = activeRegistrations[registration.registrationId] ?: registration
+    runCatching {
+      if (normalizedPayload.startsWith("[")) {
+        val events = JSONArray(normalizedPayload)
+        for (index in 0 until events.length()) {
+          processEvent(current, events.optJSONObject(index) ?: continue)
+        }
+      } else {
+        processEvent(current, JSONObject(normalizedPayload))
+      }
       broadcastLocalPayload(normalizedPayload)
     }
   }
@@ -2545,6 +2636,7 @@ class BackgroundRuntimeService : Service() {
     }
 
     closeCurrentSocketConnection(clearOwner = true)
+    firebaseRealtime.stop()
 
     activeSockets.keys.toList().forEach { registrationId ->
       closeSocketConnection(registrationId)

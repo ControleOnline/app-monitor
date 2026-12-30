@@ -187,10 +187,33 @@ runs:
     - name: Firebase config
       shell: bash
       run: |
-        if [ -f "config/firebase/${APP_LOWER}/google-services.json" ]; then
-          mkdir -p android/app
-          cp "config/firebase/${APP_LOWER}/google-services.json" android/app/google-services.json || true
+        # FCM push (app-community#1766). `expo prebuild --clean` recreates android/, so the file
+        # goes through app.config.js (FIREBASE_ANDROID_GOOGLE_SERVICES_FILE) instead of android/app.
+        # One google-services.json holds every Android app (MANAGER, CRM...) of the Firebase project.
+        FILE=""
+        if [ -n "${FIREBASE_GOOGLE_SERVICES_JSON:-}" ]; then
+          mkdir -p config/firebase
+          # The secret may hold the raw JSON or its base64 (app-community#2029).
+          if printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | head -c1 | grep -q '{'; then
+            printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" > config/firebase/google-services.ci.json
+          else
+            printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" | base64 -d > config/firebase/google-services.ci.json || true
+          fi
+          FILE=./config/firebase/google-services.ci.json
+        elif [ -f "config/firebase/${APP_LOWER}/google-services.json" ]; then
+          FILE="./config/firebase/${APP_LOWER}/google-services.json"
         fi
+        if [ -z "$FILE" ]; then
+          echo "::warning::No google-services.json (secret FIREBASE_GOOGLE_SERVICES_JSON): the app is built without push."
+          exit 0
+        fi
+        # Project and package names only (no keys), to tell which Android apps the file covers.
+        node -e "try{const j=require('$FILE');console.log('Firebase project:',j.project_info?.project_id,'| packages:',(j.client||[]).map(c=>c.client_info?.android_client_info?.package_name).join(', '))}catch(e){console.log('::warning::google-services.json is not valid JSON')}" || true
+        if ! node -e "const j=require('$FILE');process.exit((j.client||[]).some(c=>c.client_info?.android_client_info?.package_name===process.env.PACKAGE_NAME)?0:1)"; then
+          echo "::warning::google-services.json has no Android app for ${PACKAGE_NAME}: the app is built without push."
+          exit 0
+        fi
+        echo "FIREBASE_ANDROID_GOOGLE_SERVICES_FILE=$FILE" >> "$GITHUB_ENV"
 
     - name: Bump versionCode
       if: inputs.publish_play == 'true' || inputs.bump_version_code_from_package == 'true'

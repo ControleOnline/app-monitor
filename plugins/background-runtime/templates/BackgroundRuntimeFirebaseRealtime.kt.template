@@ -1,0 +1,331 @@
+package __PACKAGE__.background
+
+import android.content.Context
+import android.util.Log
+import com.google.android.gms.tasks.Task
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.ChildEventListener
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.DatabaseReference
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+// Public identifiers of the Firebase project controleonline-messaging, written at prebuild by
+// withBackgroundRuntime.js from EXPO_PUBLIC_FIREBASE_MESSAGING_*. Empty: websocket only.
+private const val MESSAGING_API_KEY = "__FIREBASE_MESSAGING_API_KEY__"
+private const val MESSAGING_APP_ID = "__FIREBASE_MESSAGING_APP_ID__"
+private const val MESSAGING_PROJECT_ID = "__FIREBASE_MESSAGING_PROJECT_ID__"
+private const val MESSAGING_APP_NAME = "controleonline-messaging"
+// The custom token lives 1h: sign in again before that.
+private const val SESSION_REFRESH_MS = 50L * 60L * 1000L
+private const val SESSION_RETRY_MS = 5L * 60L * 1000L
+private const val DEDUPE_WINDOW_MS = 60_000L
+private const val DEDUPE_MAX_ENTRIES = 1000
+private const val LOG_TAG = "BackgroundRuntimeFirebase"
+
+/**
+ * The API writes every event to the inbox whether a listener is attached or not, and only purges
+ * it after 24h. onChildAdded fires for every child already there when the listener attaches
+ * (first start, retry after a failure, device back online), so old items would replay alerts and
+ * notifications the websocket already delivered. Items older than the dedupe window are removed
+ * without being handled; newer ones are covered by RuntimeMessageDeduper. createdAt is server
+ * time (ms), compared with the server clock estimated from .info/serverTimeOffset. An item without
+ * createdAt cannot be dated, so it is treated as stale too.
+ */
+internal fun isStaleInboxItem(createdAt: Long?, serverNow: Long): Boolean =
+  createdAt == null || serverNow - createdAt > DEDUPE_WINDOW_MS
+
+/** Drops an event identical to one already handled in the last 60s (websocket + Firebase). */
+internal class RuntimeMessageDeduper(private val now: () -> Long = System::currentTimeMillis) {
+  private val handled = LinkedHashMap<String, Long>()
+
+  @Synchronized
+  fun seen(payload: String): Boolean {
+    val key = eventKey(payload) ?: return false
+    val at = now()
+    // Insertion order is age order: expired entries are all at the front.
+    val entries = handled.entries.iterator()
+    while (entries.hasNext()) {
+      val entry = entries.next()
+      if (at - entry.value <= DEDUPE_WINDOW_MS && handled.size <= DEDUPE_MAX_ENTRIES) break
+      entries.remove()
+    }
+    if (handled.containsKey(key)) return true
+    handled[key] = at
+    return false
+  }
+
+  // Control messages (identify answers) are never deduplicated.
+  private fun eventKey(payload: String): String? = runCatching {
+    val text = payload.trim()
+    if (text.startsWith("[")) {
+      JSONArray(text).takeIf { it.length() > 0 }?.let { text }
+    } else {
+      text.takeIf { JSONObject(it).has("store") }
+    }
+  }.getOrNull()
+}
+
+private data class RealtimeSession(
+  val databaseUrl: String,
+  val path: String,
+  val customToken: String,
+)
+
+/**
+ * Listens to the Realtime Database inbox of the socket owner device (api-platform-integration#659),
+ * beside the websocket. Each child is {payload: <exact websocket text>}: handled, then removed.
+ * Any failure leaves only the websocket.
+ */
+internal class BackgroundRuntimeFirebaseRealtime(
+  private val context: Context,
+  private val scope: CoroutineScope,
+  httpClient: OkHttpClient,
+  private val onPayload: (RuntimeRegistration, String) -> Unit,
+) {
+  private val client = httpClient.newBuilder().callTimeout(15L, TimeUnit.SECONDS).build()
+  // Firebase calls back on the main thread; handling writes to local sockets.
+  private val executor = Executors.newSingleThreadExecutor()
+  private var signature = ""
+  private var job: Job? = null
+  private var inbox: DatabaseReference? = null
+  private var listener: ChildEventListener? = null
+  private var listeningTo = ""
+  private var offsetReference: DatabaseReference? = null
+  private var offsetListener: ValueEventListener? = null
+  // Server clock minus device clock, kept up to date by the Firebase SDK.
+  @Volatile
+  private var serverTimeOffsetMs = 0L
+  @Volatile
+  private var generation = 0
+  private var loggedDisabled = false
+
+  @Volatile
+  var isListening = false
+    private set
+
+  @Synchronized
+  fun sync(registration: RuntimeRegistration) {
+    if (MESSAGING_API_KEY.isEmpty() || MESSAGING_APP_ID.isEmpty()) {
+      // Not configured at build time: nothing to start, the socket (if any) keeps working.
+      if (!loggedDisabled) {
+        loggedDisabled = true
+        Log.i(LOG_TAG, "Firebase realtime disabled: EXPO_PUBLIC_FIREBASE_MESSAGING_* not set at build")
+      }
+      return
+    }
+    val nextSignature = listOf(
+      registration.apiBaseUrl,
+      registration.appDomain,
+      registration.deviceId,
+      registration.token,
+    ).joinToString("|")
+    if (nextSignature == signature) return
+
+    stop()
+    if (registration.apiBaseUrl.isEmpty() || registration.token.isEmpty() || registration.deviceId.isEmpty()) return
+    signature = nextSignature
+    val current = generation
+    job = scope.launch(Dispatchers.IO) { keepSession(registration, current) }
+  }
+
+  @Synchronized
+  fun stop() {
+    generation += 1
+    signature = ""
+    job?.cancel()
+    job = null
+    detach()
+  }
+
+  fun release() {
+    stop()
+    executor.shutdown()
+  }
+
+  private suspend fun CoroutineScope.keepSession(registration: RuntimeRegistration, current: Int) {
+    while (isActive) {
+      try {
+        val session = fetchSession(registration)
+        if (session == null) {
+          // Disabled for this device (or unknown): websocket only until the runtime restarts it.
+          synchronized(this@BackgroundRuntimeFirebaseRealtime) { if (current == generation) detach() }
+          return
+        }
+        listen(registration, session, current)
+        delay(SESSION_REFRESH_MS)
+      } catch (error: Exception) {
+        ensureActive()
+        // Firebase missing/not initialised or network down: log and retry, never crash the service.
+        Log.w(LOG_TAG, "Firebase realtime session failed: ${error.javaClass.simpleName}")
+        delay(SESSION_RETRY_MS)
+      }
+    }
+  }
+
+  private fun fetchSession(registration: RuntimeRegistration): RealtimeSession? {
+    val baseUrl = registration.apiBaseUrl.trimEnd('/') + "/realtime/firebase"
+    val url = baseUrl.toHttpUrlOrNull()
+      ?.newBuilder()
+      ?.addQueryParameter("device", registration.deviceId)
+      ?.build() ?: return null
+    val builder = Request.Builder()
+      .url(url)
+      .header("API-TOKEN", registration.token)
+      .header("DEVICE", registration.deviceId)
+      .header("Accept", "application/json")
+    if (registration.appDomain.isNotEmpty()) {
+      builder.header("App-Domain", registration.appDomain)
+    }
+
+    client.newCall(builder.build()).execute().use { response ->
+      if (response.code == 404) return null
+      check(response.isSuccessful) { "realtime session ${response.code}" }
+      val body = JSONObject(response.body?.string().orEmpty())
+      if (!body.optBoolean("enabled")) return null
+      return RealtimeSession(
+        databaseUrl = body.getString("databaseUrl"),
+        path = body.getString("path"),
+        customToken = body.getString("customToken"),
+      )
+    }
+  }
+
+  private suspend fun listen(registration: RuntimeRegistration, session: RealtimeSession, current: Int) {
+    val app = firebaseApp(session.databaseUrl)
+    FirebaseAuth.getInstance(app).signInWithCustomToken(session.customToken).awaitResult()
+
+    synchronized(this) {
+      val target = "${session.databaseUrl}/${session.path}"
+      if (current != generation || (isListening && target == listeningTo)) return
+
+      detach()
+      val database = FirebaseDatabase.getInstance(app, session.databaseUrl)
+      val reference = database.getReference(session.path)
+      watchServerTimeOffset(database)
+      val children = object : ChildEventListener {
+        override fun onChildAdded(snapshot: DataSnapshot, previousChildName: String?) {
+          if (current != generation) return
+          runCatching {
+            executor.execute {
+              if (current != generation) return@execute
+              val createdAt = (snapshot.child("createdAt").value as? Number)?.toLong()
+              val serverNow = System.currentTimeMillis() + serverTimeOffsetMs
+              if (isStaleInboxItem(createdAt, serverNow)) {
+                // Logged without payload: observable in logcat, no event data.
+                Log.i(LOG_TAG, "inbox item discarded as stale")
+              } else {
+                runCatching {
+                  (snapshot.child("payload").value as? String)?.let { onPayload(registration, it) }
+                }
+                Log.i(LOG_TAG, "inbox item handled")
+              }
+              snapshot.ref.removeValue()
+            }
+          }
+        }
+
+        override fun onChildChanged(snapshot: DataSnapshot, previousChildName: String?) = Unit
+
+        override fun onChildRemoved(snapshot: DataSnapshot) = Unit
+
+        override fun onChildMoved(snapshot: DataSnapshot, previousChildName: String?) = Unit
+
+        override fun onCancelled(error: DatabaseError) {
+          // Session lost: start over after a pause.
+          restartLater(registration, current)
+        }
+      }
+      inbox = reference
+      listener = children
+      listeningTo = target
+      reference.addChildEventListener(children)
+      isListening = true
+    }
+  }
+
+  @Synchronized
+  private fun restartLater(registration: RuntimeRegistration, current: Int) {
+    if (current != generation) return
+    detach()
+    job?.cancel()
+    job = scope.launch(Dispatchers.IO) {
+      delay(SESSION_RETRY_MS)
+      keepSession(registration, current)
+    }
+  }
+
+  private fun watchServerTimeOffset(database: FirebaseDatabase) {
+    val reference = database.getReference(".info/serverTimeOffset")
+    val offset = object : ValueEventListener {
+      override fun onDataChange(snapshot: DataSnapshot) {
+        (snapshot.value as? Number)?.let { serverTimeOffsetMs = it.toLong() }
+      }
+
+      override fun onCancelled(error: DatabaseError) = Unit
+    }
+    offsetReference = reference
+    offsetListener = offset
+    reference.addValueEventListener(offset)
+  }
+
+  private fun detach() {
+    val currentListener = listener
+    if (currentListener != null) {
+      runCatching { inbox?.removeEventListener(currentListener) }
+    }
+    val currentOffset = offsetListener
+    if (currentOffset != null) {
+      runCatching { offsetReference?.removeEventListener(currentOffset) }
+    }
+    offsetListener = null
+    offsetReference = null
+    listener = null
+    inbox = null
+    listeningTo = ""
+    isListening = false
+  }
+
+  private fun firebaseApp(databaseUrl: String): FirebaseApp =
+    FirebaseApp.getApps(context).firstOrNull { it.name == MESSAGING_APP_NAME }
+      ?: FirebaseApp.initializeApp(
+        context,
+        FirebaseOptions.Builder()
+          .setApiKey(MESSAGING_API_KEY)
+          .setApplicationId(MESSAGING_APP_ID)
+          .setProjectId(MESSAGING_PROJECT_ID)
+          .setDatabaseUrl(databaseUrl)
+          .build(),
+        MESSAGING_APP_NAME,
+      )
+
+  private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { continuation ->
+    addOnCompleteListener { task ->
+      if (task.isSuccessful) {
+        continuation.resume(task.result)
+      } else {
+        continuation.resumeWithException(task.exception ?: IllegalStateException("Firebase task failed"))
+      }
+    }
+  }
+}
