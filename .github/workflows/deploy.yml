@@ -66,7 +66,7 @@ jobs:
           case "$ENV" in
             dev)
               API=https://dd.controleonline.com
-              SOCK=wss://dd.controleonline.com
+              SOCK=
               DOMAIN=https://dev.controleonline.com
               MANAGER_DOMAIN=https://dev.controleonline.com
               FTP=dev
@@ -75,7 +75,7 @@ jobs:
               ;;
             staging)
               API=https://s.controleonline.com
-              SOCK=wss://s.controleonline.com
+              SOCK=
               DOMAIN=https://staging.controleonline.com
               MANAGER_DOMAIN=https://staging.controleonline.com
               FTP=staging
@@ -84,7 +84,7 @@ jobs:
               ;;
             master)
               API=https://api.controleonline.com
-              SOCK=wss://api.controleonline.com
+              SOCK=
               DOMAIN=https://manager.controleonline.com
               MANAGER_DOMAIN=https://manager.controleonline.com
               FTP=production

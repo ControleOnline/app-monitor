@@ -10,6 +10,9 @@ function run(api, socket, domain = 'https://dev.controleonline.com') {
 test('dev exports accept the canonical API and WebSocket', () => {
   assert.equal(run('https://dd.controleonline.com', 'wss://dd.controleonline.com').status, 0);
 });
+test('dev exports accept no WebSocket (server switched off)', () => {
+  assert.equal(run('https://dd.controleonline.com', '').status, 0);
+});
 test('the old hosting API is rejected before publication', () => {
   const result = run('https://d.controleonline.com', 'wss://dd.controleonline.com');
   assert.notEqual(result.status, 0);

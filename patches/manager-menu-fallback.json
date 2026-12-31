@@ -2,7 +2,7 @@
  "files": [
   {
    "package": "@controleonline/ui-common",
-   "version": "1.2.145",
+   "version": "1.2.217",
    "file": "src/react/utils/runtimeMenu.js",
    "before": "afc038d2603760df022a5be01da94be2b9edb23f057625bdb40ea7f13d0c6c73",
    "after": "3a09fee941f25c4de57cf42efb998b2828fbad850c1b994dddbcd4cf0772d694",

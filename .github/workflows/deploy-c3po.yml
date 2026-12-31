@@ -22,6 +22,13 @@ on:
 permissions:
   contents: read
 
+env:
+  # Public identifiers of the Firebase project controleonline-messaging (app-community#2393); empty: no realtime.
+  EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY }}
+  EXPO_PUBLIC_FIREBASE_MESSAGING_APP_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_APP_ID }}
+  EXPO_PUBLIC_FIREBASE_MESSAGING_PROJECT_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_PROJECT_ID }}
+  EXPO_PUBLIC_FIREBASE_MESSAGING_AUTH_DOMAIN: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_AUTH_DOMAIN }}
+
 concurrency:
   group: deploy-c3po-admin
   cancel-in-progress: false

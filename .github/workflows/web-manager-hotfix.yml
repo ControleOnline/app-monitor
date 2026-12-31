@@ -44,7 +44,7 @@ jobs:
         with:
           app_type: ""
           api_entrypoint: https://api.controleonline.com
-          socket: wss://api.controleonline.com
+          socket: ''
           domain: ${{ matrix.app_domain }}
           remote_dir: "public_html/"
         env:

@@ -1,22 +1,6 @@
 {
   "files": [
     {
-      "package": "@controleonline/ui-common",
-      "version": "1.2.145",
-      "file": "src/react/components/DefaultProvider.web.configuration.js",
-      "before": "0000000000000000000000000000000000000000000000000000000000000000",
-      "after": "bd8130328ff049635a1d9a0146ddba1b54cd76afdb85d361da486b72fe6d5917",
-      "replacements": []
-    },
-    {
-      "package": "@controleonline/ui-common",
-      "version": "1.2.145",
-      "file": "src/react/components/DefaultProvider.web.js",
-      "before": "0000000000000000000000000000000000000000000000000000000000000000",
-      "after": "a7b667eb97979d60a4e4fb69fbda920fa884d550569a437c43eb12e92dedf9fa",
-      "replacements": []
-    },
-    {
       "package": "@controleonline/ui-layout",
       "version": "1.0.23",
       "file": "src/react/App.js",

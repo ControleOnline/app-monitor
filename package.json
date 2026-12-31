@@ -16,13 +16,13 @@
     "test:module-contract": "node --test scripts/validate-module-contract.test.cjs",
     "validate:module-contract": "node scripts/validate-module-contract.cjs",
     "modules:sync": "node scripts/sync-module-sources.mjs",
-    "patches:apply": "node scripts/apply-local-app-domain-patch.cjs && node scripts/apply-object-theme-patch.cjs && node scripts/apply-bottom-navigation-patch.cjs && node scripts/apply-manager-login-patch.cjs && node scripts/apply-manager-table-patch.cjs && node scripts/apply-manager-devices-patch.cjs && node scripts/apply-manager-menu-fallback-patch.cjs && node scripts/apply-manager-configurator-patch.cjs && node scripts/apply-admin-bootstrap-patch.cjs && node scripts/generate-theme-contract.cjs && node scripts/apply-theme-system-patch.cjs",
+    "patches:apply": "node scripts/apply-local-app-domain-patch.cjs && node scripts/apply-object-theme-patch.cjs && node scripts/apply-manager-login-patch.cjs && node scripts/apply-manager-table-patch.cjs && node scripts/apply-manager-menu-fallback-patch.cjs && node scripts/apply-manager-configurator-patch.cjs && node scripts/apply-admin-bootstrap-patch.cjs && node scripts/generate-theme-contract.cjs && node scripts/apply-theme-system-patch.cjs",
     "theme:generate": "node scripts/generate-theme-contract.cjs",
     "export:monitor": "node scripts/monitor-export.cjs"
   },
   "dependencies": {
     "@backpackapp-io/react-native-toast": "^0.15.1",
-    "@controleonline/ui-common": "1.2.145",
+    "@controleonline/ui-common": "1.2.217",
     "@controleonline/ui-config": "1.0.55",
     "@controleonline/ui-default": "1.0.300",
     "@controleonline/ui-layout": "1.0.23",

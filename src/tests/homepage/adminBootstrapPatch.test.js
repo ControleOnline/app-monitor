@@ -5,7 +5,6 @@ import crypto from 'crypto';
 import {execFileSync} from 'child_process';
 const root = path.resolve(__dirname, '../../..');
 const manifest = require('../../../patches/admin-bootstrap.json');
-const reconciliation = require('../../../patches/manager-package-reconciliation.json');
 const hash = x => crypto.createHash('sha256').update(x).digest('hex');
 const original = file => {
   let text = fs.readFileSync(path.join(root, 'node_modules', file.package, file.file), 'utf8');
@@ -18,7 +17,6 @@ const fixture = () => {
   fs.mkdirSync(path.join(folder, 'scripts')); fs.mkdirSync(path.join(folder, 'patches'));
   fs.copyFileSync(path.join(root, 'scripts/apply-admin-bootstrap-patch.cjs'), path.join(folder, 'scripts/apply.cjs'));
   fs.writeFileSync(path.join(folder, 'patches/admin-bootstrap.json'), JSON.stringify(manifest));
-  fs.writeFileSync(path.join(folder, 'patches/manager-package-reconciliation.json'), JSON.stringify(reconciliation));
   for (const file of manifest.files) {
     const moduleRoot = path.join(folder, 'node_modules', file.package);
     const target = path.join(moduleRoot, file.file);

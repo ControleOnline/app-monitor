@@ -20,13 +20,7 @@ for (const file of require('../patches/admin-bootstrap.json').files) {
     bytes = Buffer.from(source);
     if (hash(bytes) !== file.before) throw Error('Previous bootstrap base checksum mismatch; no files overwritten.');
   }
-  if (hash(bytes) !== file.before) {
-    const prerequisite = require('../patches/manager-package-reconciliation.json').files.find(item =>
-      item.package === file.package && item.file === file.file && item.version === file.version && item.after === file.before);
-    if (!prerequisite || hash(bytes) !== prerequisite.before) { console.warn(`Unrelated changes; skip`); continue; }
-    bytes = fs.readFileSync(path.join(root, 'patches', prerequisite.payload));
-    if (hash(bytes) !== file.before) throw Error('Bootstrap prerequisite checksum mismatch; no files overwritten.');
-  }
+  if (hash(bytes) !== file.before) { console.warn(`Unrelated changes; skip ${file.file}`); continue; }
   let source = bytes.toString();
   for (const [before, after] of file.replacements) {
     if (source.split(before).length !== 2) throw Error('Bootstrap patch anchor changed; no files overwritten.');

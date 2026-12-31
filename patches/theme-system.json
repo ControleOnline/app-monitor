@@ -162,8 +162,8 @@
   {
     "package": "ui-common",
     "path": "src/react/components/DefaultProvider.web.js",
-    "beforeHash": "35d99e421acf889d9f5f712796faa67d7bee8979e16fa0721929c8df65bb192d",
-    "afterHash": "3c2dad3a93dda83b7ff00b61edb0f04d7642f10fd8d0ae90b1d47a9aea9caa79",
+    "beforeHash": "f7e05e7693c6ebbfcc3cc5416f4f0f6c8204eea0f86c421a84571c2dc27a13e6",
+    "afterHash": "384f0daec91e9361a93ae7ebba23f883b26a61238c72e9b04c360bac98171907",
     "replacements": [
       {
         "before": "import providerStyles from './DefaultProvider.styles';",
