@@ -156,6 +156,30 @@ function AlertList({company, alerts}) {
   );
 }
 
+// Publication on the public status page; only super-admins change it (default: internal).
+function VisibilityCard({company, service, onSaved}) {
+  const me = useLoad('/monitor/me');
+  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
+  if (!me.data?.super_admin) return null;
+  const isPublic = service.visibility === 'public';
+  const toggle = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      await api.put(`/monitor/companies/${company.id}/services/${encodeURIComponent(service.id)}/visibility`, {visibility: isPublic ? 'internal' : 'public'});
+      await onSaved();
+    } catch (e) { setError(e.message); }
+    setSaving(false);
+  };
+  return (
+    <Card title="Página de status" right={<Button small kind="ghost" title={isPublic ? 'Tornar interno' : 'Tornar público'} onPress={toggle} disabled={saving} />}>
+      <T>{isPublic ? 'Público: aparece na página de status do site.' : 'Interno: não aparece na página de status do site.'}</T>
+      {error ? <T small color={colors.down}>{error}</T> : null}
+    </Card>
+  );
+}
+
 export function ServiceDetail({company, id, onBack}) {
   const {data, error, reload} = useLoad(`/monitor/companies/${company.id}/services/${encodeURIComponent(id)}`);
   const [check, setCheck] = useState(null);
@@ -174,6 +198,7 @@ export function ServiceDetail({company, id, onBack}) {
         <T bold style={{fontSize: 20, marginRight: 8}}>{data.name}</T>
         <StatusBadge status={data.status} />
       </Row>
+      <VisibilityCard company={company} service={data} onSaved={reload} />
       <ServerDetails service={data} />
       <Card title="Serviço" right={<Row><Button small kind="ghost" title="Atualizar" onPress={reload} /><Button small title={checking ? 'Checando…' : 'Checar agora'} onPress={runCheck} disabled={checking} /></Row>}>
         <T>URL: {data.url}</T>
