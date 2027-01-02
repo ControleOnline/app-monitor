@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {Pressable, View} from 'react-native';
+import {Pressable, StyleSheet, useWindowDimensions, View} from 'react-native';
 import {useStore} from '@store';
 import {api} from './api';
 import {alertEvent, alertResult, alertTarget} from './alerts';
@@ -165,29 +165,78 @@ const tt = (type, key) => global.t?.t('monitor', type, key);
 function VisibilityCard({company, service, onSaved}) {
   const me = useLoad('/monitor/me');
   const {colors: theme} = useStore('theme').getters;
-  const [error, setError] = useState(null);
+  const {width} = useWindowDimensions();
+  const [error, setError] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  // Hidden while /monitor/me loads and for non-super-admins (prototype state "Sem super-admin").
   if (!me.data?.super_admin) return null;
+  const phone = width < 600;
   const isPublic = service.visibility === 'public';
-  const toggle = async () => {
+  const save = async visibility => {
     setSaving(true);
-    setError(null);
+    setError(false);
     try {
-      await api.put(`/monitor/companies/${company.id}/services/${encodeURIComponent(service.id)}/visibility`, {visibility: isPublic ? 'internal' : 'public'});
+      await api.put(`/monitor/companies/${company.id}/services/${encodeURIComponent(service.id)}/visibility`, {visibility});
+      setConfirming(false);
       await onSaved();
-    } catch (e) { setError(e.message); }
+    } catch (e) {
+      // The badge keeps the previous value because `service` is only reloaded on success.
+      setError(true);
+    }
     setSaving(false);
   };
+  // Making public exposes the service on the public site, so it asks first; making internal is the safe path.
+  const onToggle = () => (isPublic ? save('internal') : setConfirming(true));
+  const action = (title, onPress, primary) => (
+    <Pressable
+      accessibilityRole="button"
+      disabled={saving}
+      onPress={onPress}
+      style={({pressed}) => [
+        vs.btn,
+        phone && vs.btnPhone,
+        {borderColor: theme?.cardBorder, backgroundColor: primary ? theme?.primary : 'transparent'},
+        (saving || pressed) && {opacity: 0.6},
+      ]}>
+      <T bold color={primary ? theme?.buttonText : theme?.cardText}>{title}</T>
+    </Pressable>
+  );
+  const badge = (
+    <View style={[vs.badge, {borderColor: isPublic ? theme?.primary : theme?.cardBorder, backgroundColor: isPublic ? theme?.primary : 'transparent'}]}>
+      <T small bold color={isPublic ? theme?.buttonText : theme?.textSecondary}>{tt('label', isPublic ? 'public' : 'internal')}</T>
+    </View>
+  );
+  const toggleTitle = saving ? tt('button', 'saving') : tt('button', isPublic ? 'make_internal' : 'make_public');
   return (
-    <Card
-      title={tt('title', 'status_page')}
-      style={{backgroundColor: theme?.cardBackground, borderColor: theme?.cardBorder}}
-      right={<Button small kind="ghost" title={tt('button', isPublic ? 'make_internal' : 'make_public')} onPress={toggle} disabled={saving} />}>
-      <T color={theme?.cardText}>{tt('message', isPublic ? 'service_public_help' : 'service_internal_help')}</T>
-      {error ? <T small color={theme?.error}>{error}</T> : null}
+    <Card title={tt('title', 'status_page')} right={badge} style={{backgroundColor: theme?.cardBackground, borderColor: theme?.cardBorder}}>
+      {confirming ? (
+        <View>
+          <T color={theme?.cardText}>{tt('message', 'confirm_make_public')}</T>
+          <Row style={[vs.actions, phone && vs.actionsPhone]}>
+            {action(tt('button', 'cancel'), () => setConfirming(false), false)}
+            {action(saving ? tt('button', 'saving') : tt('button', 'make_public'), () => save('public'), true)}
+          </Row>
+        </View>
+      ) : (
+        <View style={phone ? null : vs.inline}>
+          <T color={theme?.cardText} style={phone ? null : {flex: 1}}>{tt('message', isPublic ? 'service_public_help' : 'service_internal_help')}</T>
+          <View style={phone ? vs.actionsPhone : null}>{action(toggleTitle, onToggle, false)}</View>
+        </View>
+      )}
+      {error ? <T small color={theme?.error} style={{marginTop: 8}}>{tt('message', 'visibility_save_error')}</T> : null}
     </Card>
   );
 }
+
+const vs = StyleSheet.create({
+  badge: {borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2},
+  inline: {flexDirection: 'row', alignItems: 'center', gap: 12},
+  actions: {marginTop: 12, gap: 8, justifyContent: 'flex-end'},
+  actionsPhone: {marginTop: 12},
+  btn: {borderWidth: 1, borderRadius: 8, paddingHorizontal: 14, minHeight: 36, alignItems: 'center', justifyContent: 'center'},
+  btnPhone: {flex: 1, minHeight: 44},
+});
 
 export function ServiceDetail({company, id, onBack}) {
   const {data, error, reload} = useLoad(`/monitor/companies/${company.id}/services/${encodeURIComponent(id)}`);
@@ -207,7 +256,6 @@ export function ServiceDetail({company, id, onBack}) {
         <T bold style={{fontSize: 20, marginRight: 8}}>{data.name}</T>
         <StatusBadge status={data.status} />
       </Row>
-      <VisibilityCard company={company} service={data} onSaved={reload} />
       <ServerDetails service={data} />
       <Card title="Serviço" right={<Row><Button small kind="ghost" title="Atualizar" onPress={reload} /><Button small title={checking ? 'Checando…' : 'Checar agora'} onPress={runCheck} disabled={checking} /></Row>}>
         <T>URL: {data.url}</T>
@@ -217,6 +265,7 @@ export function ServiceDetail({company, id, onBack}) {
         {check ? <View style={s.notice}><T>Checado agora: {check.error ? check.error : `${check.ok ? 'OK' : `falha: ${check.error || ''}`}${check.http_status ? ` · HTTP ${check.http_status}` : ''} · ${check.response_ms} ms`}</T></View> : null}
         {data.incident ? <T color={colors.warning}>Incidente no Paperclip: {data.incident.issue_identifier || 'pendente'}{data.incident.recovered_at ? ' (normalizado)' : ' (aberto)'}</T> : null}
       </Card>
+      <VisibilityCard company={company} service={data} onSaved={reload} />
       <Card title="Histórico">
         {(data.history || []).slice(0, 30).map((h, i) => (
           <T key={i} small color={h.ok ? undefined : colors.down}>{dateTime(h.at)} · {h.ok ? 'OK' : `falha${h.error ? `: ${h.error}` : ''}`}{h.http_status ? ` · HTTP ${h.http_status}` : ''}{h.response_ms !== undefined ? ` · ${h.response_ms} ms` : ''}</T>
