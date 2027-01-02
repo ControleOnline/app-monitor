@@ -161,10 +161,20 @@ function AlertList({company, alerts}) {
 // Texts come from the translate store (store "monitor") and colors from the theme store, never
 // from the fixed palette of ./ui.
 const tt = (type, key) => global.t?.t('monitor', type, key);
+const VISIBILITY_KEYS = [
+  ['title', 'status_page'], ['label', 'public'], ['label', 'internal'], ['button', 'make_public'],
+  ['button', 'make_internal'], ['button', 'cancel'], ['button', 'saving'], ['message', 'confirm_make_public'],
+  ['message', 'service_public_help'], ['message', 'service_internal_help'], ['message', 'visibility_save_error'],
+];
 
 function VisibilityCard({company, service, onSaved}) {
   const me = useLoad('/monitor/me');
   const {colors: theme} = useStore('theme').getters;
+  // Subscribing to the translate store re-renders the card when the catalog arrives; without it a
+  // cold session kept the humanized English fallback until some unrelated re-render (QA, #29).
+  useStore('translate');
+  // Ask for every key on mount so confirmation/saving/error texts are loaded before the first click.
+  VISIBILITY_KEYS.forEach(([type, key]) => tt(type, key));
   const {width} = useWindowDimensions();
   const [error, setError] = useState(false);
   const [saving, setSaving] = useState(false);
