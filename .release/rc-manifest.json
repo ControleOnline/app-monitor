@@ -1,12 +1,25 @@
 {
-  "version": "0.3.1",
+  "version": "0.3.2",
   "rc": 1,
-  "branch": "rc/0.3.1-rc.1",
-  "baseMaster": "f91fc7d3c6d4c7f55566aaaaa43824872f880ee0",
-  "tasks": [13],
+  "branch": "rc/0.3.2-rc.1",
+  "baseMaster": "e660b67dd24ea3b947a1ad0fa94bf00fa879399e",
+  "tasks": [
+    29
+  ],
   "taskRepository": "ControleOnline/app-monitor",
   "frozen": true,
+  "picks": {
+    "29": {
+      "509d9e2b": "500197fd",
+      "ed49adfa": "185a77cf",
+      "5cdbfe07": "96a955ef",
+      "55e7d228": "edba1bd7",
+      "a14e9f7d": "90b5d6a8",
+      "eba1869e": "0912b672"
+    }
+  },
+  "notes": "509d9e2b conflict resolved: only VisibilityCard kept; AlertList/useAlertTargets belong to app-community#1856 (not in this RC).",
   "repositories": {
-    "ControleOnline/app-monitor": "87accfb889a499ac75252d2e63c38decb9e246b7"
+    "ControleOnline/app-monitor": "b843657d718ebd29acce02f97198bf334401b0f0"
   }
 }
