@@ -40,7 +40,7 @@ jobs:
         run: node --test scripts/validate-company-contract.test.cjs scripts/validate-dev-api-target.test.cjs scripts/resolve-module-path.test.cjs scripts/validate-module-contract.test.cjs
 
       - name: Verify deployment domain and API endpoints
-        run: node node_modules/jest/bin/jest.js --config='{"testEnvironment":"node","transform":{},"testPathIgnorePatterns":["/node_modules/"]}' src/tests/scripts/resolveAppDomain.test.js src/tests/workflows/webDeployDomains.test.js src/tests/workflows/webExportDeployConfig.test.js --runInBand
+        run: node node_modules/jest/bin/jest.js --config='{"testEnvironment":"node","transform":{},"testPathIgnorePatterns":["/node_modules/"]}' src/tests/scripts/resolveAppDomain.test.js src/tests/workflows/webDeployDomains.test.js src/tests/workflows/webExportDeployConfig.test.js src/tests/monitor/visibilityCard.test.js --runInBand
 
       - name: Check diff hygiene
         run: git diff --check
