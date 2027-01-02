@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {Pressable, View} from 'react-native';
+import {useStore} from '@store';
 import {api} from './api';
 import {alertEvent, alertResult, alertTarget} from './alerts';
 import {Badge, bytes, Button, Card, colors, dateTime, ErrorBox, Loading, num, Row, s, StatusBadge, T} from './ui';
@@ -157,8 +158,13 @@ function AlertList({company, alerts}) {
 }
 
 // Publication on the public status page; only super-admins change it (default: internal).
+// Texts come from the translate store (store "monitor") and colors from the theme store, never
+// from the fixed palette of ./ui.
+const tt = (type, key) => global.t?.t('monitor', type, key);
+
 function VisibilityCard({company, service, onSaved}) {
   const me = useLoad('/monitor/me');
+  const {colors: theme} = useStore('theme').getters;
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
   if (!me.data?.super_admin) return null;
@@ -173,9 +179,12 @@ function VisibilityCard({company, service, onSaved}) {
     setSaving(false);
   };
   return (
-    <Card title="Página de status" right={<Button small kind="ghost" title={isPublic ? 'Tornar interno' : 'Tornar público'} onPress={toggle} disabled={saving} />}>
-      <T>{isPublic ? 'Público: aparece na página de status do site.' : 'Interno: não aparece na página de status do site.'}</T>
-      {error ? <T small color={colors.down}>{error}</T> : null}
+    <Card
+      title={tt('title', 'status_page')}
+      style={{backgroundColor: theme?.cardBackground, borderColor: theme?.cardBorder}}
+      right={<Button small kind="ghost" title={tt('button', isPublic ? 'make_internal' : 'make_public')} onPress={toggle} disabled={saving} />}>
+      <T color={theme?.cardText}>{tt('message', isPublic ? 'service_public_help' : 'service_internal_help')}</T>
+      {error ? <T small color={theme?.error}>{error}</T> : null}
     </Card>
   );
 }
