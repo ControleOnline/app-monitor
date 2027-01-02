@@ -100,5 +100,8 @@
   "moduleResolution": {
     "published": "./node_modules/@controleonline",
     "source": "./modules/controleonline"
+  },
+  "overrides": {
+    "@controleonline/ui-manager": "1.0.38"
   }
 }
